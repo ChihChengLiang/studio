@@ -65,7 +65,7 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
     <a class="back" href="../../">← Studio</a>
     <p class="eyebrow">Images · generative drawing</p>
     <h1>p5.brush gallery</h1>
-    <p class="lede">What <a href="https://github.com/acamposuribe/p5.brush">p5.brush</a> can draw: every built-in brush, plus the stroke, fill, hatch, vector-field and custom-brush operations. All tiles are drawn live by version 3.0.0, and each one shows the code that made it. At the end, a heron drawn from a photo, and a bench of 3.0 against 2.2.</p>
+    <p class="lede">What <a href="https://github.com/acamposuribe/p5.brush">p5.brush</a> can draw: every built-in brush, plus the stroke, fill, hatch, vector-field and custom-brush operations. All tiles are drawn live by version 3.3.2, and each one shows the code that made it. At the end, a heron drawn from a photo, and a bench of 3.3 against 3.0 and 2.2.</p>
     <ul class="toc">
       <li><a href="#brushes">Brushes</a></li>
       <li><a href="#strokes">Stroke ops</a></li>
@@ -75,7 +75,7 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
       <li><a href="#prims">Primitives</a></li>
       <li><a href="#custom">Custom brushes</a></li>
       <li><a href="#heron">A heron study</a></li>
-      <li><a href="#bench">2.2 vs 3.0</a></li>
+      <li><a href="#bench">Version bench</a></li>
       <li><a href="#ref">Cheat sheet</a></li>
     </ul>
     <p class="status" id="status" style="margin-top:14px">Loading p5.brush…</p>
@@ -108,21 +108,21 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
     <p class="intro" id="heron-intro">A drawing made from a photo of a night heron, in three passes. Loose watercolour dabs lay in the colour. Pencil strokes then build the tone, denser where the photo is darker and turned to follow the local grain of the image. Ink ticks go last, on the strongest edges. Every mark is placed by reading the photo, and none is traced by hand. The one hand-made choice is a soft oval of focus around the bird: away from it the marks thin out and the colour fades toward the paper, the way a sketch leaves its edges unfinished.</p>
     <div class="study">
       <figure><img src="../pixel-sprites/references/night-heron-photo.jpg" alt="Photo of a night heron standing beside a brick wall and a pebble-dash pillar" width="750" height="1000"><figcaption><b>Photo</b><span>The reference, 750 × 1000.</span></figcaption></figure>
-      <figure><canvas id="heron-cv" width="900" height="1200" aria-label="p5.brush drawing of the heron"></canvas><figcaption><b>p5.brush 3.0.0</b><span id="heron-cap">Drawing…</span></figcaption></figure>
+      <figure><canvas id="heron-cv" width="900" height="1200" aria-label="p5.brush drawing of the heron"></canvas><figcaption><b>p5.brush 3.3.2</b><span id="heron-cap">Drawing…</span></figcaption></figure>
     </div>
     <div class="steps" id="heron-steps"></div>
   </section>
 
-  <section id="bench"><h2>2.2 vs 3.0</h2>
-    <p class="intro">p5.brush 3.0.0 (28 October 2026) moved every brush onto the GPU and says strokes and hatching are about 10× faster, <code>mass()</code> about 15×, many small fills about 5× and washes about 3.5× (measured by its author on an Apple M4). This bench loads 2.2.3 and 3.0.0 side by side and runs the same seeded work through both on your machine. Each test draws into a 900 × 1200 canvas, waits for the GPU to finish, and reports the median of five runs. The two versions take turns.</p>
+  <section id="bench"><h2>2.2 vs 3.0 vs 3.3</h2>
+    <p class="intro">p5.brush 3.0.0 (28 October 2026) moved every brush onto the GPU. 3.3 (26 November) walks the strokes there too, and its author reports hatching and dense line work about twice as fast as 3.0 on an Apple M4. This bench loads 2.2.3, 3.0.0 and 3.3.2 side by side and runs the same seeded work through each on your machine. Each test draws into a 900 × 1200 canvas, waits for the GPU to finish, and reports the median of five runs. The versions take turns.</p>
     <p><button type="button" id="bench-go">Run the benchmark</button> <span class="status" id="bench-status"></span></p>
     <div class="tablewrap"><table id="bench-table" hidden>
-      <thead><tr><th>Test</th><th>Work</th><th>2.2.3</th><th>3.0.0</th><th>Speed-up</th></tr></thead>
+      <thead><tr><th>Test</th><th>Work</th><th>2.2.3</th><th>3.0.0</th><th>3.3.2</th><th>3.0 → 3.3</th><th>2.2 → 3.3</th></tr></thead>
       <tbody></tbody></table></div>
-    <p class="intro" id="bench-notes" style="margin-top:16px">Two things this bench turned up. First, <b>3.0 batches strokes until the brush, colour or weight changes</b>, and each change costs about the same in both versions. The heron's first plan gave every stroke its own colour, and the speed-up vanished. Rounding colours to a few dozen pencils and drawing each pencil's strokes together brings it back, which is what the <i>grouped</i> and <i>ungrouped</i> rows compare. Second, <b><code>scaleBrushes(n)</code> multiplies the current scale</b> and doesn't set it. Call it once per page: calling it before every drawing grows the brushes until the marks vanish.</p>
+    <p class="intro" id="bench-notes" style="margin-top:16px">Two things this bench turned up. First, <b>a colour change still ends a batch</b>. 3.3 draws strokes of different weights and brushes of one type together, but the heron's first plan gave every stroke its own colour, and that erases the speed-up in every version since 3.0. Rounding colours to a few dozen pencils and drawing each pencil's strokes together brings it back, which is what the <i>grouped</i> and <i>ungrouped</i> rows compare. Second, <b><code>scaleBrushes(n)</code> multiplies the current scale</b> and doesn't set it, as the 3.3 reference now says too. Call it once per page: calling it before every drawing grows the brushes until the marks vanish.</p>
     <div class="study" id="bench-pair" hidden>
       <figure><canvas id="bench-v2" width="900" height="1200" aria-label="Heron drawn by 2.2.3"></canvas><figcaption><b>Heron with 2.2.3</b><span>Same marks, old renderer.</span></figcaption></figure>
-      <figure><canvas id="bench-v3" width="900" height="1200" aria-label="Heron drawn by 3.0.0"></canvas><figcaption><b>Heron with 3.0.0</b><span>Same marks, new renderer.</span></figcaption></figure>
+      <figure><canvas id="bench-v3" width="900" height="1200" aria-label="Heron drawn by 3.3.2"></canvas><figcaption><b>Heron with 3.3.2</b><span>Same marks, new renderer.</span></figcaption></figure>
     </div>
   </section>
 
@@ -134,19 +134,19 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
       <tr><td>Setup</td><td><code>createCanvas</code> · <code>scaleBrushes(n)</code> · <code>angleMode</code> · <code>seed</code> · <code>noiseSeed</code> · <code>clear</code> · <code>render()</code> (required) · <code>load(target)</code></td></tr>
       <tr><td>Transforms</td><td><code>push</code> · <code>pop</code> · <code>translate</code> · <code>rotate</code> · <code>scale</code></td></tr>
       <tr><td>Stroke</td><td><code>set(name, color, weight)</code> · <code>pick(name)</code> · <code>stroke</code> · <code>strokeWeight</code> · <code>noStroke</code></td></tr>
-      <tr><td>Fill</td><td><code>fill(color, opacity)</code> · <code>noFill</code> · <code>fillBleed(strength, "in"|"out")</code> · <code>fillTexture(texture, border, scatter?)</code> · <code>wash</code> · <code>noWash</code></td></tr>
-      <tr><td>Hatch</td><td><code>hatch(dist, angle, {rand, continuous, gradient})</code> · <code>noHatch</code> · <code>hatchStyle(name, color, weight)</code> · <code>hatchArray</code></td></tr>
+      <tr><td>Fill</td><td><code>fill(color, opacity)</code> · <code>noFill</code> · <code>fillBleed(strength, "in"|"out", angle, softness)</code> · <code>fillTexture(texture, border, scatter?)</code> · <code>wash</code> · <code>noWash</code></td></tr>
+      <tr><td>Hatch</td><td><code>hatch(dist, angle, {rand, continuous, gradient})</code> · <code>noHatch</code> · <code>hatchStyle(name, color, weight)</code> · <code>hatchArray(polygons, {rule})</code></td></tr>
       <tr><td>Mass</td><td><code>mass(brush, color, {precision, strength, gradient, outline})</code> · <code>noMass</code> · <code>massArray</code></td></tr>
       <tr><td>Fields</td><td><code>field(name)</code> · <code>noField</code> · <code>wiggle(n)</code> · <code>listFields</code> · <code>refreshField(t)</code> · <code>addField(name, fn)</code></td></tr>
       <tr><td>Lines</td><td><code>line</code> · <code>flowLine(x, y, len, dir)</code> · <code>spline(points, curvature)</code> · <code>beginStroke</code> / <code>move</code> / <code>endStroke</code></td></tr>
       <tr><td>Shapes</td><td><code>rect(x,y,w,h,"corner"|"center")</code> · <code>circle(x,y,r,irregularity)</code> · <code>arc</code> · <code>polygon</code> · <code>beginShape</code> / <code>vertex</code> / <code>endShape</code></td></tr>
-      <tr><td>Management</td><td><code>box()</code> · <code>add(name, params)</code> · <code>clip([x1,y1,x2,y2])</code> · <code>noClip</code></td></tr>
+      <tr><td>Management</td><td><code>box()</code> · <code>add(name, params)</code> (markers take <code>nib: {angle, thickness}</code>) · <code>clip([x1,y1,x2,y2])</code> · <code>noClip</code> · <code>image(source, x, y, w, h)</code></td></tr>
       <tr><td>Classes</td><td><code>Polygon</code> (draw, fill, wash, hatch, mass, intersect) · <code>Plot</code> · <code>Position</code></td></tr>
       </tbody></table></div>
   </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/p5.brush@3.0.0/dist/brush.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.brush@3.3.2/dist/brush.js"></script>
 <script>
 (function () {
   var W = 320, H = 240;
@@ -212,7 +212,7 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
         job.cv.parentNode.querySelector('figcaption span').textContent = 'Could not draw: ' + e.message;
       }
       drawn++;
-      $('status').textContent = drawn < total ? 'Drew ' + drawn + ' of ' + total + ' samples. The rest draw as you scroll.' : 'All ' + total + ' samples drawn with p5.brush 3.0.0.';
+      $('status').textContent = drawn < total ? 'Drew ' + drawn + ' of ' + total + ' samples. The rest draw as you scroll.' : 'All ' + total + ' samples drawn with p5.brush 3.3.2.';
       running = false;
       pump();
     }, 0);
@@ -316,6 +316,11 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
     brush.fill('#c0392b', 140); brush.rect(40, 50, 130, 140);
     brush.fill('#f1c40f', 140); brush.rect(160, 50, 120, 140);
   });
+  tile('g-fills', 'softness (3.3)', 'A fourth fillBleed value: 0 dries to a crisp edge, 1 feathers into the paper.', function () {
+    brush.noStroke(); brush.fill('#6c3483', 140);
+    brush.fillBleed(0.4, 'out', null, 0); brush.circle(90, 120, 55, 0.2);
+    brush.fillBleed(0.4, 'out', null, 1); brush.circle(230, 120, 55, 0.2);
+  });
   tile('g-fills', 'wash', 'Fast solid fill, no watercolor simulation.', function () {
     brush.noStroke(); brush.wash('#7d3c98', 160);
     brush.circle(160, 120, 70, 0.2);
@@ -378,6 +383,14 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
     brush.rect(70, 50, 180, 140);
   });
 
+  tile('g-hatch', 'hatchArray nonzero (3.3)', 'Overlapping point arrays: even-odd leaves the overlap empty (left), nonzero hatches it (right).', function () {
+    var a = [[20, 50], [100, 50], [100, 150], [20, 150]], b = [[60, 90], [140, 90], [140, 190], [60, 190]];
+    var right = function (p) { return [p[0] + 160, p[1]]; };
+    brush.set('pen', '#2a2622', 0.8); brush.hatch(6, 45);
+    brush.hatchArray([a, b]);
+    brush.hatchArray([a.map(right), b.map(right)], { rule: 'nonzero' });
+  });
+
   // 5 · Fields
   brush.listFields().forEach(function (f) {
     tile('g-fields', f, 'Flow lines inside the "' + f + '" field.', function () {
@@ -435,14 +448,16 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
   brush.add('gallery_spray', { type: 'spray', weight: 6, scatter: 4, grain: 5, opacity: 20, spacing: 3, pressure: [0.4, 1, 0.4] });
   brush.add('gallery_marker', { type: 'marker', weight: 4, scatter: 0, opacity: 70, spacing: 0.3, pressure: [1, 1], markerTip: true });
   brush.add('gallery_square', { type: 'marker', weight: 4, scatter: 0, opacity: 70, spacing: 0.3, pressure: [1, 1], markerTip: false });
-  brush.add('gallery_diamond', { type: 'custom', weight: 6, scatter: 0.1, opacity: 120, spacing: 0.7, pressure: [0.6, 1.4, 0.6], tip: function (_m) { _m.noStroke(); _m.fill(0); _m.rotate(Math.PI / 4); _m.rect(-20, -20, 40, 40); }, rotate: 'natural', markerTip: false });
-  brush.add('gallery_dots', { type: 'custom', weight: 5, scatter: 0.4, opacity: 200, spacing: 2.5, pressure: [1, 1], tip: function (_m) { _m.noStroke(); _m.fill(0); _m.circle(0, 0, 40); }, rotate: 'random', markerTip: false });
+  brush.add('gallery_nib', { type: 'marker', weight: 6, scatter: 0, opacity: 90, spacing: 0.3, pressure: [1, 1], nib: { angle: 45, thickness: 0.15 } });
+  brush.add('gallery_diamond', { type: 'custom', scatter: 0.1, opacity: 120, spacing: 0.7, pressure: [0.6, 1.4, 0.6], tip: function (_m) { _m.rotate(Math.PI / 4); _m.rect(-3, -3, 6, 6); }, rotate: 'natural', markerTip: false });
+  brush.add('gallery_dots', { type: 'custom', scatter: 0.4, opacity: 200, spacing: 2.5, pressure: [1, 1], tip: function (_m) { _m.circle(0, 0, 5); }, rotate: 'random', markerTip: false });
   var CUSTOM = [
     ['gallery_default', 'type: default', 'Pencil-like, with sharpness and grain.'],
     ['gallery_spray', 'type: spray', 'Scattered dots with wide scatter.'],
     ['gallery_marker', 'type: marker', 'Flat solid mark with soft ends.'],
     ['gallery_square', 'markerTip: false', 'Same marker without end buildup.'],
-    ['gallery_diamond', 'type: custom (diamond)', 'The tip is drawn in code, in a 100×100 space, dark = ink. rotate: "natural".'],
+    ['gallery_nib', 'nib (3.3)', 'A flat chisel nib for markers: wide across the nib, thin along it.'],
+    ['gallery_diamond', 'type: custom (diamond)', 'The tip is drawn in code, in pixels at weight 1, dark = ink. rotate: "natural".'],
     ['gallery_dots', 'type: custom (dots)', 'Wide spacing and random rotation.']
   ];
   CUSTOM.forEach(function (c) {
@@ -453,10 +468,24 @@ td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap}
       brush.line(30, 210, 290, 205);
     });
   });
+  tile('g-custom', 'clip', 'clip() trims strokes to a rectangle.', function () {
+    brush.clip([80, 60, 240, 180]);
+    brush.set('charcoal', '#c0392b', 1.5);
+    for (var i = 0; i < 8; i++) brush.line(20, 30 + i * 26, 300, 50 + i * 26);
+    brush.noClip();
+  });
+  tile('g-custom', 'brush.image (3.3)', 'The standalone build can now draw a canvas or image under the brush transform.', function () {
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var x = c.getContext('2d');
+    for (var i = 0; i < 64; i++) { x.fillStyle = (i + (i / 8 | 0)) % 2 ? '#2874a6' : '#f1c40f'; x.fillRect(i % 8 * 8, (i / 8 | 0) * 8, 8, 8); }
+    brush.image(c, 90, 50, 140, 140);
+    brush.set('charcoal', '#2a2622', 1);
+    brush.rect(90, 50, 140, 140);
+  });
 })();
 </script>
 <script type="module">
-// The heron study and the 2.2 vs 3.0 bench. Each library version is its own ES module, so both can live on one page.
+// The heron study and the version bench. Each library version is its own ES module, so both can live on one page.
 // The query string gives the bench its own module instance, separate from the study's.
 const CDN = (v, tag = '') => `https://cdn.jsdelivr.net/npm/p5.brush@${v}/dist/brush.esm.js${tag}`;
 const $ = id => document.getElementById(id);
@@ -541,7 +570,7 @@ function planHeron(P) {
     const px = gx * U + 1, py = gy * U + 1, a = Math.atan2(uy, ux) + Math.PI / 2, h = 3 + r() * 2.5;
     ticks.push([px - Math.cos(a) * h, py - Math.sin(a) * h, px + Math.cos(a) * h, py + Math.sin(a) * h]);
   }
-  // 3.0 batches strokes until the colour or weight changes, so the same marks drawn grouped by pencil are much cheaper.
+  // Since 3.0, strokes batch until the colour changes (in 3.0, the weight too), so the same marks drawn grouped by pencil are much cheaper.
   const shuffled = strokes.slice(), key = s => s[4] + s[5];
   strokes.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
   return { dabs, strokes, shuffled, ticks, pencils: new Set(strokes.map(key)).size };
@@ -588,7 +617,7 @@ const lib = (v, tag = '') => libs[v + tag] || (libs[v + tag] = import(CDN(v, tag
 // ── The study ──
 async function study() {
   try {
-    const [b, plan] = await Promise.all([lib('3.0.0'), getPlan()]);
+    const [b, plan] = await Promise.all([lib('3.3.2'), getPlan()]);
     const NAMES = { dabs: ['1 · colour', plan.dabs.length + ' watercolour dabs, each the photo\'s average colour there, lifted toward the paper.'],
       strokes: ['2 · tone', plan.strokes.length + ' pencil strokes, from a custom tapered brush. Darker places get more of them, and each turns to the local grain.'],
       ticks: ['3 · edges', plan.ticks.length + ' pen ticks on the ridges of the strongest 10% of edges.'] };
@@ -621,17 +650,17 @@ function timed(b, f) {
 }
 const runTest = (b, fn) => timed(b, () => { b.push(); b.translate(-450, -600); b.scale(2); b.noStroke(); b.noFill(); b.noWash(); b.noHatch(); b.noMass(); b.noField(); fn(b); b.pop(); });
 const tick = () => new Promise(r => setTimeout(r, 30));
+const VERSIONS = ['2.2.3', '3.0.0', '3.3.2'];
 async function bench() {
   const go = $('bench-go'), st = $('bench-status'); go.disabled = true;
   try {
-    st.textContent = 'Loading both versions…';
-    const [m2, m3, plan] = await Promise.all([lib('2.2.3', '?bench'), lib('3.0.0', '?bench'), getPlan()]);
-    const b2 = { ...m2, __v: '2.2.3' }, b3 = { ...m3, __v: '3.0.0' };
-    for (const b of [b2, b3]) { const c = document.createElement('canvas'); c.width = 900; c.height = 1200; work[b.__v] = c; b.load(c); }
-    const V = [['2.2.3', b2], ['3.0.0', b3]], R = {};
+    st.textContent = 'Loading all versions…';
+    const [plan, ...mods] = await Promise.all([getPlan(), ...VERSIONS.map(v => lib(v, '?bench'))]);
+    const V = VERSIONS.map((v, i) => [v, { ...mods[i], __v: v }]), R = {};
+    for (const [v, b] of V) { const c = document.createElement('canvas'); c.width = 900; c.height = 1200; work[v] = c; b.load(c); }
     const WORK = { dabs: plan.dabs.length + ' watercolour dabs', strokes: plan.strokes.length + ' pencil strokes, grouped by pencil (' + plan.pencils + ' pencils)', ticks: plan.ticks.length + ' pen ticks' };
     const all = TESTS.map(t => [t[0], t[1], null]).concat(PASSES.map(p => ['heron ' + p, WORK[p], null]), [['heron strokes, ungrouped', 'the same strokes in planning order', null]]);
-    for (const [name] of all) R[name] = { '2.2.3': [], '3.0.0': [] };
+    for (const [name] of all) R[name] = Object.fromEntries(VERSIONS.map(v => [v, []]));
     for (const [, b] of V) { for (const t of TESTS) runTest(b, t[2]); }   // warm up shaders and caches
     const RUNS = 5;
     for (let k = 0; k < RUNS; k++) {
@@ -639,27 +668,29 @@ async function bench() {
         for (const t of TESTS) { R[t[0]][v].push(runTest(b, t[2])); }
         st.textContent = `Run ${k + 1} of ${RUNS}: ${v}…`; await tick();
         const ht = heron(b, work[v], plan);
-        $(v === '2.2.3' ? 'bench-v2' : 'bench-v3').getContext('2d').drawImage(work[v], 0, 0);
+        const pair = { '2.2.3': 'bench-v2', '3.3.2': 'bench-v3' }[v];
+        if (pair) $(pair).getContext('2d').drawImage(work[v], 0, 0);
         for (const p of PASSES) R['heron ' + p][v].push(ht[p]);
         R['heron strokes, ungrouped'][v].push(timed(b, () => drawPass(b, { strokes: plan.shuffled }, 'strokes')));
         await tick();
       }
     }
     const tb = $('bench-table').querySelector('tbody'); tb.textContent = '';
-    let s2 = 0, s3 = 0;
-    for (const [name, desc] of all) {
-      const a = median(R[name]['2.2.3']), c = median(R[name]['3.0.0']);
-      if (name.startsWith('heron') && !name.endsWith('ungrouped')) { s2 += a; s3 += c; }
+    const row = (name, desc, m) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${name}</td><td>${desc}</td><td class="num">${a.toFixed(1)} ms</td><td class="num">${c.toFixed(1)} ms</td><td class="num"><b>${(a / c).toFixed(1)}×</b></td>`;
+      tr.innerHTML = `<td>${name}</td><td>${desc}</td>` + m.map(x => `<td class="num">${x.toFixed(1)} ms</td>`).join('') + `<td class="num"><b>${(m[1] / m[2]).toFixed(1)}×</b></td><td class="num"><b>${(m[0] / m[2]).toFixed(1)}×</b></td>`;
       tb.appendChild(tr);
+    };
+    const total = [0, 0, 0], meds = {};
+    for (const [name, desc] of all) {
+      const m = meds[name] = VERSIONS.map(v => median(R[name][v]));
+      if (name.startsWith('heron') && !name.endsWith('ungrouped')) m.forEach((x, i) => total[i] += x);
+      row(name, desc, m);
     }
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td><b>heron total</b></td><td>${plan.dabs.length + plan.strokes.length + plan.ticks.length} marks</td><td class="num">${s2.toFixed(0)} ms</td><td class="num">${s3.toFixed(0)} ms</td><td class="num"><b>${(s2 / s3).toFixed(1)}×</b></td>`;
-    tb.appendChild(tr);
+    row('<b>heron total</b>', plan.dabs.length + plan.strokes.length + plan.ticks.length + ' marks', total);
     $('bench-table').hidden = false; $('bench-pair').hidden = false;
     st.textContent = `Done: median of ${RUNS} runs per version, on ${navigator.hardwareConcurrency || '?'} CPU threads.`;
-    window.__bench = Object.fromEntries(all.map(([n]) => [n, [median(R[n]['2.2.3']), median(R[n]['3.0.0'])]]));
+    window.__bench = meds;
   } catch (e) { console.error(e); st.textContent = 'Bench failed: ' + e.message; }
   go.disabled = false;
 }

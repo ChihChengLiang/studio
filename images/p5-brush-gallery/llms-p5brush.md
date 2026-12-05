@@ -232,7 +232,7 @@ Everything below works identically in both builds. The only differences are setu
 
 ### Stroke Operations
 
-- `brush.set(name, color, weight)` — Set brush name, color (hex string or p5.Color in p5 build; hex/CSS string in standalone), and weight multiplier. Enables stroke.
+- `brush.set(name, color, weight)` — Set brush name, color (hex string or p5.Color in p5 build; hex/CSS string or `brush.Color` in standalone), and weight multiplier. Enables stroke.
 - `brush.pick(name)` — Change brush type only, keeping current color and weight.
 - `brush.stroke(r, g, b)` or `brush.stroke(color)` — Set stroke color. Enables stroke.
 - `brush.strokeWeight(weight)` — Set weight multiplier only.
@@ -242,15 +242,15 @@ Everything below works identically in both builds. The only differences are setu
 
 ### Fill Operations
 
-Fill simulates watercolor — soft edges, bleed, texture layering.
+Fill simulates watercolor: Hobbs-style grown shapes painted as dried washes (irregular edge, pigment ring, granulation, pooling, drops, blooms, pigment separation). Fills in the same frame bleed into each other where they touch (wet-in-wet); the paper dries at every `brush.render()` / end of p5 `draw()`. Fills are seeded — re-seed each frame for stable animation.
 
 - `brush.fill(color, opacity)` or `brush.fill(r, g, b, opacity)` — Set fill color. Opacity 0–255. Enables fill.
 - `brush.noFill()` — Disable fill.
 - `brush.wash(color, opacity)` — Fast solid fill, no watercolor simulation.
 - `brush.noWash()` — Disable wash.
-- `brush.fillBleed(strength, direction?)` — Edge bleed 0–1. Direction: `"out"` or `"in"`.
-- `brush.fillTexture(textureStrength, borderIntensity, scatter?)` — Texture and border, both 0–1. `scatter` (default `true`) enables the sparse scattered polygon layers; set to `false` for a cleaner gradient trim without edge texture noise.
-- For better fill performance, group shapes by fill color/opacity so the library can reuse its internal caching.
+- `brush.fillBleed(strength, direction?, angle?, softness?)` — Edge bleed 0–1. Direction: `"out"` or `"in"`. Angle: wash direction, or `null` for random. Softness 0–1 (default 0.5): how much the edge feathers into the paper; 0 is a crisp dried line.
+- `brush.fillTexture(textureStrength, borderIntensity, scatter?, split?)` — `textureStrength` 0–1: granulation, plus reticulation at higher values. `borderIntensity` 0–1: pigment ring at the edge. `scatter` (default `true`) enables the sparse scattered polygon layers; set to `false` for a cleaner gradient. `split` (default `0.15`) 0–1: how far the paint separates into a warmer and a cooler pigment.
+- Each fill composites on its own (roughly 1 ms per small fill on a fast GPU); a full-canvas fill at pixel density 2 is the expensive case.
 
 ---
 
@@ -261,8 +261,8 @@ Fill simulates watercolor — soft edges, bleed, texture layering.
 - `brush.hatchStyle(name, color, weight)` — Set brush used for hatching.
 - `brush.mass(brushName, color, options?)` — Dry-media, hand-filled hatched fill. Works best with crayon or pastel brushes. `brushName` is always required explicitly. Options: `precision` 0–1, `strength` 0–1, `gradient` 0–1, `outline` bool.
 - `brush.noMass()` — Disable massing.
-- `brush.hatchArray(polygons)` — Apply current hatch style directly to a `brush.Polygon` or array of polygons.
-- `brush.massArray(polygons)` — Apply current mass style to a `brush.Polygon` or array of `brush.Polygon` objects as one combined gesture (array = outer shapes + holes via even-odd logic).
+- `brush.hatchArray(polygons, options?)` — Apply current hatch style directly to a `brush.Polygon` or array of polygons (or plain `[x, y]` point arrays) as one gesture. Options: `rule` `"evenodd"` (default: overlaps act as holes) or `"nonzero"` (overlaps are hatched; a contour wound the opposite way still cuts a hole).
+- `brush.massArray(polygons, options?)` — Apply current mass style to a `brush.Polygon` or array of `brush.Polygon` objects as one combined gesture. Same `rule` option as `hatchArray()`.
 
 ---
 
@@ -321,6 +321,24 @@ Prefer the main drawing primitives (`line`, `flowLine`, `spline`, `rect`, `circl
 
 Draw native p5 text and other overlays after all brush geometry for the frame so they remain visibly on top.
 
+---
+
+### Performance and structure
+
+How to structure a sketch or app so p5.brush stays fast and stable:
+
+- **Make each canvas once.** Every brush canvas is a WebGL context, and browsers allow only a few. Create one per size and pixel density and keep it; never create a canvas per redraw. Switch between canvases with `brush.load(canvas)`.
+- **Load the target at the start of every pass.** p5.brush draws into the target loaded last. If several parts of a page draw into their own canvases at different times, each pass starts with `brush.load(itsCanvas)`, or it draws into another part's canvas.
+- **Scale once.** `brush.scaleBrushes()` multiplies the brushes' current sizes, so every call compounds. Call it once, at setup, never per frame or per redraw. Let the scale set the size of the marks and keep `brush.set()` weights near 1 (about 0.5–1.5).
+- **Group by colour.** Strokes accumulate in a mask that is composited once per colour: changing colour, or switching between strokes and fills/washes, composites what came before. Draw everything of one colour together, and change colour only where something must cover something else.
+- **Cover with opaque washes.** To hide what lies behind a shape, `brush.wash(color, 255)` it. Washes at full opacity drawn together share one GPU pass, however many there are and however they overlap, so draw everything under the covers, then all the covers, then everything over them.
+- **Reuse colour objects.** A colour string is parsed again on every call. Make the colour once (`new brush.Color("#223")` in the standalone build, p5's `color()` in the p5 build) and pass that object to `brush.set()` / `brush.stroke()`.
+- **Batch by brush type.** Consecutive strokes that share a brush type, colour, transform and clip go to the GPU in one draw, whatever their weight; pencil-like brushes (`"default"` type: `pen`, `HB`, `2B`, `charcoal`, `crayon`…) batch with each other. Switching to a marker, spray, image or custom brush starts a new draw, so group those marks.
+- **Draw polylines as one stroke.** A line made of many short segments drawn segment by segment restarts the brush's pressure at every joint and doubles the ink there, so it beads. Join the points and draw `brush.spline(points, 0)` (or a curvature for a smooth line; a third value per point is pressure). It is also much faster.
+- **Seed each mark for stable animation.** Randomness flows from the seed, so a mark's wobble changes whenever something drawn before it changes. To keep marks still from frame to frame, seed each one from something stable, such as its position or id (`brush.seed(n)` in the standalone build, `randomSeed(n)` in the p5 build); seeding is cheap. For a still drawing, seed once per pass.
+
+---
+
 ### Brush Management
 
 - `brush.box()` — Returns array of all brush names.
@@ -336,11 +354,11 @@ Draw native p5 text and other overlays after all brush geometry for the frame so
 | `weight` | Base thickness in canvas units |
 | `scatter` | Sideways spread |
 | `sharpness` | Edge softness 0–1 (`"default"` only) |
-| `grain` | Texture density (`"default"` only) |
+| `grain` | Texture density (`"default"` and `"spray"`; **required** for `"spray"`) |
 | `opacity` | Mark opacity 0–255 |
 | `spacing` | Stamp gap along stroke (1 = no overlap) |
 | `pressure` | `[start, end]` or `[start, mid, end]` or `(t) => value` |
-| `tip` | `"custom"` type. **p5 build**: `(_m) => { ... }` where `_m` is a `p5.Graphics` — any p5 command works. **Standalone build**: `_m` is a minimal 2D-canvas wrapper — same method names but colors must be a grayscale number or CSS string (no `p5.Color`), and `rotate()` always takes radians. Draw in a 100×100 unit space, origin at centre. Dark = opaque, white = transparent. |
+| `tip` | `"custom"` type. **p5 build**: `(_m) => { ... }` where `_m` is a `p5.Graphics` — any p5 command works. **Standalone build**: `_m` is a minimal 2D-canvas wrapper — same method names but colors must be a grayscale number or CSS string (no `p5.Color`), and `rotate()` always takes radians. Units are px at stroke weight 1, origin at centre, within ±50; the drawing sets the brush's size (`weight` is ignored). Dark = opaque, white = transparent. |
 | `image` | `"image"` type: `{ src: "./tip.jpg" }` |
 | `rotate` | `"none"`, `"natural"`, `"random"` |
 | `markerTip` | `"marker"`, `"custom"`, `"image"` only. Boolean, default `true`. Set `false` to disable soft tip buildup at stroke ends. |
@@ -386,7 +404,7 @@ brush.mass("pastel", "#4b6cb7", { strength: 0.8 })
 frame.mass()               // mass the same geometry
 ```
 
-For multiple polygons as one gesture (even-odd hole logic), use `brush.hatchArray(polygons)` or `brush.massArray(polygons)`.
+For multiple polygons as one gesture, use `brush.hatchArray(polygons)` or `brush.massArray(polygons)`. Overlaps act as holes (even-odd) unless you pass `{ rule: "nonzero" }`.
 
 ---
 
@@ -440,6 +458,8 @@ pos.plotTo(plot, length, stepLength, scale)
 - `brush.rect()` mode uses strings: `"corner"` or `"center"` — not p5 constants.
 - Fill opacity is 0–255, not 0–100.
 - `brush.flowLine()` and `brush.hatch()` angles follow the current `angleMode()`.
+- `brush.scaleBrushes()` compounds: call it once, never per frame.
+- Never create a brush canvas per redraw; make it once and switch with `brush.load()`.
 
 ### p5 build only
 - Canvas must be WEBGL: `createCanvas(w, h, WEBGL)`.
@@ -450,6 +470,7 @@ pos.plotTo(plot, length, stepLength, scale)
 ### Standalone build only
 - **Always call `brush.render()` at the end of every drawing pass** — nothing appears otherwise.
 - Use `brush.clear(color?)` to clear, not `background()`.
+- Use `brush.image(source, x, y, w?, h?)` to draw a canvas / ImageBitmap / image / ImageData, not p5's `image()`. Coordinates follow the brush transform; pending strokes are flushed first.
 - Use `brush.push/pop/translate/rotate/scale`, not p5 equivalents.
 - Use `brush.angleMode(brush.DEGREES)`, not `angleMode(DEGREES)`.
 - Use `brush.seed(n)` and `brush.noiseSeed(n)`, not `randomSeed()`/`noiseSeed()`.
