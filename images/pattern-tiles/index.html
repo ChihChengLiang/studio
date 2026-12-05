@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiles That Keep Secrets</title>
+<meta name="description" content="Pattern art and tile design for visual cryptography: the 17 wallpaper groups, Truchet tiles, Hankin star patterns, secret-sharing tile families, grey by rotation, and how pretty patterns leak.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column. Sections are static HTML; every canvas is drawn by the script at the bottom (2D canvas only). */
+:root{
+  --bg:#EDEFF4; --surface:#F8F9FC; --fg:#11141C; --muted:#586072; --line:#CDD2DE; --accent:#2B3CD1; --accent-fg:#FFFFFF; --stage:#F6F3EC;
+  --font-display:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#0B0D12;--surface:#12151D;--fg:#E6E9F0;--muted:#979EB0;--line:#272C3A;--accent:#8F9BFF;--accent-fg:#0B0D12;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0B0D12;--surface:#12151D;--fg:#E6E9F0;--muted:#979EB0;--line:#272C3A;--accent:#8F9BFF;--accent-fg:#0B0D12;color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--font-body);padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.page{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1{margin:0;font:700 clamp(34px,6.5vw,58px)/1.02 var(--font-display);letter-spacing:-.025em;text-wrap:balance}
+h2{margin:0;font:600 clamp(22px,3.4vw,28px)/1.15 var(--font-display);letter-spacing:-.012em;text-wrap:balance}
+h3{margin:0 0 6px;font:600 16.5px/1.2 var(--font-display);letter-spacing:-.005em}
+p{margin:0}
+.eyebrow{margin:0 0 10px;font:500 12px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{margin:12px 0 0;max-width:66ch;color:var(--muted);font-size:16px}
+.prose{display:flex;flex-direction:column;gap:12px;max-width:70ch;color:var(--muted)}
+.prose b,.prose strong{color:var(--fg);font-weight:600}
+code{font-family:var(--font-mono);font-size:.9em}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.toc{display:flex;flex-wrap:wrap;gap:8px 20px;margin:22px 0 0;padding:0;list-style:none;font:500 13px/1.3 var(--font-mono)}
+.toc a{text-decoration:none;color:var(--fg);border-bottom:1px solid var(--line)}
+.toc a:hover{border-color:var(--accent);color:var(--accent)}
+
+.demo{display:flex;flex-direction:column;gap:18px;border-top:1px solid var(--line);padding-top:36px;min-width:0}
+.note{margin:0;padding:12px 14px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;color:var(--muted);max-width:78ch}
+.note b{color:var(--fg);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px 28px}
+.cards>div{min-width:0}
+.cards p{font-size:14px;color:var(--muted)}
+.cards a{font:500 12px/1 var(--font-mono)}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table.plain{border-collapse:collapse;width:100%;min-width:560px;font-size:13.5px}
+table.plain th,table.plain td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+table.plain tr:last-child td{border-bottom:0}
+table.plain th{font:500 11px/1.2 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+table.plain td{color:var(--muted)}
+table.plain td:first-child{font-weight:600;white-space:nowrap;color:var(--fg)}
+
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
+.tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tile{display:flex;flex-direction:column;margin:0;min-width:0}
+.tile canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--stage);border:1px solid var(--line)}
+.tile .tn{font:600 13.5px/1.25 var(--font-display);margin:8px 0 0}
+.tile .ts{font:400 11px/1.35 var(--font-mono);color:var(--accent);margin:3px 0 0}
+.tile .td{font-size:12.5px;color:var(--muted);margin:3px 0 0;line-height:1.42}
+
+.panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel canvas{display:block;width:100%;height:auto;background:var(--stage);border:1px solid var(--line);touch-action:none}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.bar input[type=range]{flex:1 1 160px;accent-color:var(--accent);margin:0}
+.bar label,.lbl{font:500 11px/1.2 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.bar label.tg{display:flex;align-items:center;gap:6px;cursor:pointer}
+.bar label.tg input{accent-color:var(--accent);margin:0}
+.btn{font:500 13px/1.2 var(--font-body);color:var(--fg);background:var(--surface);border:1px solid var(--line);padding:8px 11px;border-radius:2px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.seg{display:flex;flex-wrap:wrap}
+.seg button{flex:1 1 auto;font:500 12.5px/1.2 var(--font-body);color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px 9px;border-radius:0;margin:0 -1px -1px 0;cursor:pointer}
+.seg button:hover{border-color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);position:relative;z-index:1}
+.desc{font:400 13px/1.55 var(--font-mono);color:var(--fg);background:var(--surface);border:1px solid var(--line);padding:10px 12px;min-height:3em}
+.desc b{color:var(--accent);font-weight:500}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.ctlgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;align-items:start}
+.group{background:var(--surface);border:1px solid var(--line);padding:13px 15px 12px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.row{display:flex;flex-direction:column;gap:5px;min-width:0}
+.row>.lab2{display:flex;justify-content:space-between;gap:10px;font:500 11px/1.2 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.row>.lab2 output{color:var(--fg);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.row input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
+.labout{display:block;width:100%;max-width:520px;aspect-ratio:1;background:var(--stage);border:1px solid var(--line)}
+
+.reading{margin:0;padding-left:18px;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+.reading b{color:var(--fg);font-weight:600}
+
+@media (max-width:900px){
+  .tiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .desc{font-size:11.5px}
+}
+@media (max-width:560px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tiles.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.rows{display:flex;flex-direction:column;gap:26px}
+.td{font-size:12.5px;color:var(--muted)}
+.group input[type=text]{font:500 14px var(--font-mono);color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px 9px;width:100%}
+.tile canvas{image-rendering:auto}
+#pad{cursor:crosshair}
+@media (max-width:900px){.tiles.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.tiles.two{grid-template-columns:minmax(0,1fr)}.rows .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rows .td,.rows .ts{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <p class="eyebrow">Images · canvas · pattern design</p>
+  <h1>Tiles that keep secrets</h1>
+  <p class="lede">A pattern is a small decision repeated. This page walks through three classic ways to repeat it (symmetry, random rotation, rays from polygon edges), then sets a harder brief: design tiles for visual cryptography, where two printed sheets each look like decoration and the stack shows a picture. The tiles can be far richer than square pixels, as long as they obey a few rules. Every number below is measured from the pixels drawn.</p>
+  <ul class="toc" aria-label="Contents">
+    <li><a href="#borrow">Major ideas</a></li>
+    <li><a href="#wall">Seventeen symmetries</a></li>
+    <li><a href="#truchet">Truchet tiles</a></li>
+    <li><a href="#stars">Star patterns</a></li>
+    <li><a href="#rules">Tiles for secrets</a></li>
+    <li><a href="#balance">Balance the ink</a></li>
+    <li><a href="#angle">Grey by angle</a></li>
+    <li><a href="#leak">The pretty leak</a></li>
+    <li><a href="#lab">Lab</a></li>
+    <li><a href="#glossary">Glossary and sources</a></li>
+  </ul>
+</header>
+
+<section class="demo" id="borrow" aria-labelledby="borrow-h">
+  <header><p class="eyebrow">Overview</p><h2 id="borrow-h">Major ideas in pattern art</h2></header>
+  <div class="cards">
+    <div><h3>Symmetry</h3><p>A motif plus a rule for copying it. There are exactly 7 kinds of frieze and 17 kinds of wallpaper. <a href="#wall">Symmetries</a></p></div>
+    <div><h3>Chance with one tile</h3><p>Rotate a single asymmetric tile at random and long paths and blobs appear. <a href="#truchet">Truchet</a></p></div>
+    <div><h3>Construction lines</h3><p>Many Islamic star patterns can be rebuilt from rays leaving the edge midpoints of a hidden polygon tiling. <a href="#stars">Stars</a></p></div>
+    <div><h3>Order without repeats</h3><p>Penrose tiles, and the single "hat" tile found in 2023, cover the plane but never periodically. Not built here yet.</p></div>
+    <div><h3>Cloth and line</h3><p>Weaves, sashiko and kolam are grid rules that make fabric or looping curves. Not built here yet.</p></div>
+    <div><h3>Meaning in the overlap</h3><p>Two patterns make a third: moiré, halftone, and visual cryptography. <a href="#rules">Secret tiles</a></p></div>
+  </div>
+</section>
+
+<section class="demo" id="wall" aria-labelledby="wall-h">
+  <header><p class="eyebrow">1 · Fedorov, 1891 · Pólya, 1924</p><h2 id="wall-h">One motif, seventeen wallpapers</h2></header>
+  <div class="prose">
+    <p>Every flat pattern that repeats in two directions has one of <b>17 symmetry types</b>, named by the turns, mirrors and glide reflections it allows. Draw in the pad and watch the same stroke become all seventeen. The thin outline is one repeating cell. The page also composes every pair of copy rules in each group and checks that the result is again a rule in that group.</p>
+  </div>
+  <div class="split">
+    <div class="panel"><canvas id="pad" width="480" height="480" aria-label="Drawing pad for the motif, one repeating cell"></canvas><div class="bar"><button class="btn" id="pad-clear">Clear</button><button class="btn" id="pad-reset">Default motif</button></div><p class="desc">Draw with the pointer. The pad is one cell in lattice coordinates.</p></div>
+    <div class="panel"><canvas id="bigw" width="600" height="600" aria-label="The motif repeated by the selected group"></canvas><p class="desc" id="w-desc"></p></div>
+  </div>
+  <div class="tiles six" id="w-tiles"></div>
+</section>
+
+<section class="demo" id="truchet" aria-labelledby="truchet-h">
+  <header><p class="eyebrow">2 · Truchet, 1704 · Smith, 1987</p><h2 id="truchet-h">One tile, turned at random</h2></header>
+  <div class="prose">
+    <p>Sébastien Truchet studied a square split along its diagonal and what its four rotations make side by side. Cyril Stanley Smith's later variant draws two quarter circles instead, so every edge midpoint connects and the grid fills with wandering loops. The slider biases the coin: at 0 or 100 % the pattern is rigidly periodic, and in between it is a maze.</p>
+  </div>
+  <div class="bar"><label for="tr-p">Rotation bias</label><input type="range" id="tr-p" min="0" max="100" value="50"><output class="lbl" id="tr-po"></output><button class="btn" id="tr-new">Shuffle</button></div>
+  <div class="tiles four" id="tr-tiles"></div>
+</section>
+
+<section class="demo" id="stars" aria-labelledby="stars-h">
+  <header><p class="eyebrow">3 · Hankin, 1925 · Kaplan, 2005</p><h2 id="stars-h">Stars from polygons in contact</h2></header>
+  <div class="prose">
+    <p>E. H. Hankin noticed construction lines of a hidden polygon grid under old geometric ornament. The method: from the midpoint of every edge, send two rays into the polygon at a fixed <b>contact angle</b>, and stop each where it meets the ray from the neighbouring edge. Erase the grid. One slider moves the same grid from blunt to needle-sharp stars.</p>
+  </div>
+  <div class="bar"><label for="st-a">Contact angle</label><input type="range" id="st-a" min="25" max="78" value="62"><output class="lbl" id="st-ao"></output><label class="tg"><input type="checkbox" id="st-g" checked> Show the grid</label></div>
+  <div class="tiles" id="st-tiles"></div>
+</section>
+
+<section class="demo" id="rules" aria-labelledby="rules-h">
+  <header><p class="eyebrow">4 · Naor and Shamir, 1994</p><h2 id="rules-h">Tiles for secrets</h2></header>
+  <div class="prose">
+    <p>Give every cell of the picture a tile on sheet A, chosen at random. On sheet B, put the <b>same tile where the secret is white</b> and its <b>complement where the secret is black</b>. Stacked, white cells stay half inked and black cells go solid. The 2×2 blocks of the original scheme are only one possible tile. A family works if:</p>
+    <p><b>Equal ink.</b> Every tile inks the same share of its cell. <b>Closed under complement.</b> The negative of every tile is also in the family. <b>Independent and uniform.</b> Sheet A picks each cell's tile on its own, all choices equally likely. Together these make sheet B, on its own, exactly as random as sheet A.</p>
+    <p>The earlier page, <a href="../visual-cryptography/">Secrets in the overlap</a>, covers thresholds, covers and rotating secrets. Here only the tile changes. In each row below: sheet A, sheet B, and the stack.</p>
+  </div>
+  <div class="bar"><label>Secret</label><div class="seg" id="ru-secret" role="group" aria-label="Secret"></div><button class="btn" id="ru-new">New randomness</button></div>
+  <div id="ru-rows" class="rows"></div>
+</section>
+
+<section class="demo" id="balance" aria-labelledby="balance-h">
+  <header><p class="eyebrow">5 · A design bug</p><h2 id="balance-h">Balance the ink</h2></header>
+  <div class="prose">
+    <p>Fill Smith's quarter discs and the tile inks π/8 ≈ 39 % of its square, while its negative inks 61 %. The family is still closed under complement, so nothing leaks, but white areas of the stack turn <b>blotchy</b>. Grow the radius to 1/√π ≈ 0.564 and both inks are 50 %. The arcs no longer meet exactly at edge midpoints: that is the price.</p>
+  </div>
+  <div class="tiles two" id="ba-tiles"></div>
+</section>
+
+<section class="demo" id="angle" aria-labelledby="angle-h">
+  <header><p class="eyebrow">6 · Continuous tone</p><h2 id="angle-h">Grey by angle</h2></header>
+  <div class="prose">
+    <p>Print a half-black disc in every cell. Sheet A turns each disc to a random angle. Sheet B uses that angle <b>plus θ</b>, where θ runs from 0° (white) to 180° (black). The stacked disc is inked 50 % + θ/360, a straight line from half to full. Sheet B's angle is still uniformly random, so one sheet reveals nothing, and the secret can be a grey picture with <b>no dithering</b>. You could build it by hand: identical round stamps, turned.</p>
+  </div>
+  <div class="tiles" id="an-tiles"></div>
+  <div class="panel"><canvas id="an-curve" width="1000" height="230" aria-label="Measured stacked ink against theta"></canvas><p class="desc" id="an-desc"></p></div>
+</section>
+
+<section class="demo" id="leak" aria-labelledby="leak-h">
+  <header><p class="eyebrow">7 · The trap</p><h2 id="leak-h">The pretty leak</h2></header>
+  <div class="prose">
+    <p>Filled Smith tiles look best when colours flow across edges, which forces each tile's colouring from its neighbours. Do that on sheet A and then complement cells for the secret on sheet B: <b>the flow breaks exactly along the secret's outline</b>. Nobody needs sheet A. The third column marks every edge on sheet B where the colour jumps. With independent colours, jumps happen everywhere about half the time and say nothing.</p>
+  </div>
+  <div class="bar"><button class="btn" id="le-new">New randomness</button></div>
+  <div id="le-rows" class="rows"></div>
+  <p class="note"><b>The general rule.</b> Sheet B is sheet A with the secret "XORed" into it. Any regularity you can rely on in A becomes a test that B fails wherever the secret is black. Structure that is the same on every possible tile (a frame, a dot at the centre) is safe, but it spends contrast.</p>
+</section>
+
+<section class="demo" id="lab" aria-labelledby="lab-h">
+  <header><p class="eyebrow">8 · Lab</p><h2 id="lab-h">Make a pair of sheets</h2></header>
+  <div class="split">
+    <div class="panel"><canvas id="labcv" class="labout" width="640" height="640" aria-label="The two sheets stacked; drag to move the top sheet"></canvas><p class="desc" id="lab-desc"></p></div>
+    <div class="ctlgrid">
+      <div class="group">
+        <div class="bar"><label>Tile</label><div class="seg" id="lb-fam" role="group" aria-label="Tile family"></div></div>
+        <div class="bar"><label>Secret</label><div class="seg" id="lb-secret" role="group" aria-label="Secret"></div></div>
+        <div class="row"><div class="lab2"><span>Text secret</span></div><input type="text" id="lb-text" value="HI" maxlength="8" aria-label="Text secret"></div>
+        <div class="row"><div class="lab2"><span>Cells across</span><output id="lb-no"></output></div><input type="range" id="lb-n" min="16" max="64" value="32" aria-label="Cells across"></div>
+      </div>
+      <div class="group">
+        <div class="bar"><label>View</label><div class="seg" id="lb-view" role="group" aria-label="View"></div></div>
+        <p class="td">Drag on the picture to slide sheet B. A small misalignment destroys the secret.</p>
+        <div class="bar"><button class="btn" id="lb-center">Re-align</button><button class="btn" id="lb-new">New randomness</button><button class="btn" id="lb-save">Save both sheets (PNG)</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="demo" id="glossary" aria-labelledby="glossary-h">
+  <header><p class="eyebrow">Reference</p><h2 id="glossary-h">Glossary and sources</h2></header>
+  <div class="tablewrap"><table class="plain">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Wallpaper group</td><td>The set of rigid motions that leave a doubly repeating plane pattern unchanged. There are 17.</td></tr>
+      <tr><td>Glide reflection</td><td>A mirror flip combined with a slide along the mirror line.</td></tr>
+      <tr><td>Truchet tile</td><td>A square tile without full rotational symmetry, so its orientation carries information.</td></tr>
+      <tr><td>Contact angle</td><td>In Hankin's method, the angle between an edge and the rays leaving its midpoint.</td></tr>
+      <tr><td>Share</td><td>One printed sheet. Alone it should reveal nothing.</td></tr>
+      <tr><td>Complement</td><td>The tile with ink and blank swapped inside its inked area (the square, hexagon or disc).</td></tr>
+      <tr><td>Contrast</td><td>Difference in ink between black and white areas of the stack. At most one half here.</td></tr>
+    </tbody>
+  </table></div>
+  <ol class="reading">
+    <li><b>Truchet (1704).</b> Mémoire sur les combinaisons. <i>Mémoires de l'Académie Royale des Sciences</i>.</li>
+    <li><b>Smith and Boucher (1987).</b> The tiling patterns of Sébastien Truchet and the topology of structural hierarchy. <i>Leonardo</i> 20(4).</li>
+    <li><b>Hankin (1925).</b> The Drawing of Geometric Patterns in Saracenic Art. <b>Kaplan (2005).</b> Islamic star patterns from polygons in contact. <i>Graphics Interface</i>.</li>
+    <li><b>Naor and Shamir (1994).</b> Visual cryptography. <i>EUROCRYPT</i>.</li>
+    <li><b>Kafri and Keren (1987).</b> Encryption of pictures and shapes by random grids. <i>Optics Letters</i> 12(6).</li>
+    <li><b>Smith, Myers, Kaplan and Goodman-Strauss (2024).</b> An aperiodic monotile. <i>Combinatorial Theory</i> 4(1).</li>
+  </ol>
+</section>
+
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const INK = [24, 26, 36], PAPER = [246, 243, 236], MARK = [214, 72, 52];
+const TAU = Math.PI * 2;
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = (t + Math.imul(t ^ t >>> 7, 61 | t)) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+function seg(id, items, cur, on) {
+  const box = $(id);
+  items.forEach(([k, label]) => {
+    const b = el('button', '', label); b.type = 'button'; b.setAttribute('aria-pressed', String(k === cur));
+    b.onclick = () => { [...box.children].forEach(c => c.setAttribute('aria-pressed', String(c === b))); on(k); };
+    box.appendChild(b);
+  });
+}
+function tile(parent, name, sub, desc, w = 420, h = 420) {
+  const f = el('figure', 'tile'), c = el('canvas');
+  c.width = w; c.height = h; c.style.aspectRatio = w + '/' + h; c.setAttribute('role', 'img'); c.setAttribute('aria-label', name);
+  f.append(c, el('p', 'tn', name));
+  const s = el('p', 'ts', sub), d = el('p', 'td', desc); f.append(s, d); parent.appendChild(f);
+  return { c, s, d, g: c.getContext('2d') };
+}
+
+/* ---------- 1. wallpaper groups: general positions in lattice coordinates, [a,b,tx, c,d,ty] ---------- */
+function op(s) {
+  const part = t => { let a = 0, b = 0, c = 0; t.replace(/([+-]?)(1\/2|x|y)/g, (m, sg, v) => { const k = sg === '-' ? -1 : 1; if (v === 'x') a += k; else if (v === 'y') b += k; else c += k * .5; }); return [a, b, c]; };
+  const [p, q] = s.split(','); return [...part(p), ...part(q)];
+}
+const ops = s => s.split(' ').map(op);
+const centred = l => l.concat(l.map(o => [o[0], o[1], o[2] + .5, o[3], o[4], o[5] + .5]));
+const P2 = 'x,y -x,-y', PMM = P2 + ' -x,y x,-y', P4 = P2 + ' -y,x y,-x', P3 = 'x,y -y,x-y -x+y,-x', P6 = P3 + ' -x,-y y,-x+y x-y,x';
+const LAT = { obl: [1, 0, .28, .86], rec: [1, 0, 0, .72], rho: [1, 0, 0, .72], sq: [1, 0, 0, 1], hex: [1, 0, -.5, Math.sqrt(3) / 2] };
+const GROUPS = [
+  ['p1', 'obl', ops('x,y'), 'slides only'], ['p2', 'obl', ops(P2), 'half turns'],
+  ['pm', 'rec', ops('x,y -x,y'), 'parallel mirrors'], ['pg', 'rec', ops('x,y -x,y+1/2'), 'glides, no mirror'],
+  ['cm', 'rho', centred(ops('x,y -x,y')), 'mirrors and glides'], ['pmm', 'rec', ops(PMM), 'mirrors both ways'],
+  ['pmg', 'rec', ops(P2 + ' -x+1/2,y x+1/2,-y'), 'a mirror and a glide'], ['pgg', 'rec', ops(P2 + ' -x+1/2,y+1/2 x+1/2,-y+1/2'), 'glides both ways'],
+  ['cmm', 'rho', centred(ops(PMM)), 'centred mirrors'], ['p4', 'sq', ops(P4), 'quarter turns'],
+  ['p4m', 'sq', ops(P4 + ' -x,y x,-y y,x -y,-x'), 'quarter turns, mirrors'], ['p4g', 'sq', ops(P4 + ' -x+1/2,y+1/2 x+1/2,-y+1/2 y+1/2,x+1/2 -y+1/2,-x+1/2'), 'quarter turns, glides'],
+  ['p3', 'hex', ops(P3), 'third turns'], ['p3m1', 'hex', ops(P3 + ' -y,-x -x+y,y x,x-y'), 'mirrors through every centre'],
+  ['p31m', 'hex', ops(P3 + ' y,x x-y,-y -x,-x+y'), 'some centres off mirrors'], ['p6', 'hex', ops(P6), 'sixth turns'],
+  ['p6m', 'hex', ops(P6 + ' y,x x-y,-y -x,-x+y -y,-x -x+y,y x,x-y'), 'sixth turns, mirrors']
+];
+function closed(list) {
+  const m = v => ((Math.round(v * 2) % 2) + 2) % 2;
+  const key = o => [o[0], o[1], m(o[2]), o[3], o[4], m(o[5])].join();
+  const set = new Set(list.map(key));
+  return list.every(p => list.every(q => set.has(key([
+    p[0] * q[0] + p[1] * q[3], p[0] * q[1] + p[1] * q[4], p[0] * q[2] + p[1] * q[5] + p[2],
+    p[3] * q[0] + p[4] * q[3], p[3] * q[1] + p[4] * q[4], p[3] * q[2] + p[4] * q[5] + p[5]]))));
+}
+const defaultMotif = () => [
+  [[.08, .06], [.17, .08], [.27, .15], [.31, .25], [.26, .29], [.20, .24], [.23, .20]],
+  [[.27, .15], [.38, .11], [.44, .17]],
+  [[.12, .17], [.13, .24], [.09, .29]]
+];
+let motif = defaultMotif(), wsel = 11;
+function wall(cv, group, cell, outline) {
+  const g = cv.getContext('2d'), [, lat, list] = group, [ax, ay, bx, by] = LAT[lat];
+  g.fillStyle = 'rgb(' + PAPER + ')'; g.fillRect(0, 0, cv.width, cv.height);
+  const X = (u, v) => cv.width / 2 + cell * (ax * u + bx * v), Y = (u, v) => cv.height / 2 + cell * (ay * u + by * v);
+  const R = Math.ceil(cv.width / cell) + 2;
+  g.lineCap = g.lineJoin = 'round'; g.lineWidth = Math.max(1.3, cell * .022);
+  list.forEach((o, k) => {
+    g.strokeStyle = k % 2 ? '#2B3CD1' : '#181A24'; g.beginPath();
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+      const wx = ((o[2] % 1) + 1) % 1, wy = ((o[5] % 1) + 1) % 1;
+      for (const s of motif) s.forEach(([x, y], n) => {
+        const u = o[0] * x + o[1] * y + wx + i, v = o[3] * x + o[4] * y + wy + j;
+        n ? g.lineTo(X(u, v), Y(u, v)) : g.moveTo(X(u, v), Y(u, v));
+      });
+    }
+    g.stroke();
+  });
+  if (outline) { g.strokeStyle = 'rgb(' + MARK + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0, 0), Y(0, 0)); g.lineTo(X(1, 0), Y(1, 0)); g.lineTo(X(1, 1), Y(1, 1)); g.lineTo(X(0, 1), Y(0, 1)); g.closePath(); g.stroke(); }
+}
+const wTiles = GROUPS.map((gr, k) => {
+  const t = tile($('w-tiles'), gr[0], gr[2].length + (gr[2].length > 1 ? ' copies per cell' : ' copy per cell'), gr[3], 260, 260);
+  t.c.tabIndex = 0; t.c.style.cursor = 'pointer'; t.c.setAttribute('role', 'button');
+  t.c.onclick = () => { wsel = k; drawWall(); };
+  t.c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.c.onclick(); } };
+  return t;
+});
+function drawPad() {
+  const c = $('pad'), g = c.getContext('2d'), W = c.width;
+  g.fillStyle = 'rgb(' + PAPER + ')'; g.fillRect(0, 0, W, W);
+  g.strokeStyle = '#d5cfc2'; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < 4; i++) { g.moveTo(i * W / 4, 0); g.lineTo(i * W / 4, W); g.moveTo(0, i * W / 4); g.lineTo(W, i * W / 4); } g.stroke();
+  g.strokeStyle = '#181A24'; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  for (const s of motif) s.forEach(([x, y], n) => n ? g.lineTo(x * W, y * W) : g.moveTo(x * W, y * W)); g.stroke();
+}
+function drawWall() {
+  drawPad();
+  const gr = GROUPS[wsel];
+  wall($('bigw'), gr, 150, true);
+  wTiles.forEach((t, k) => { wall(t.c, GROUPS[k], 90, false); t.c.style.outline = k === wsel ? '2px solid var(--accent)' : 'none'; });
+  const n = GROUPS.filter(x => closed(x[2])).length;
+  $('w-desc').innerHTML = `<b>${gr[0]}</b>: ${gr[3]}. Closure check: <b>${n} of ${GROUPS.length}</b> groups are closed under composition.`;
+}
+{
+  let drawing = false;
+  const c = $('pad'), pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  c.onpointerdown = e => { drawing = true; c.setPointerCapture(e.pointerId); motif.push([pt(e)]); };
+  c.onpointermove = e => { if (!drawing) return; const s = motif[motif.length - 1], p = pt(e), q = s[s.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > .012) { s.push(p); drawPad(); wall($('bigw'), GROUPS[wsel], 150, true); } };
+  c.onpointerup = c.onpointercancel = () => { drawing = false; drawWall(); };
+  $('pad-clear').onclick = () => { motif = []; drawWall(); };
+  $('pad-reset').onclick = () => { motif = defaultMotif(); drawWall(); };
+}
+
+/* ---------- 2. Truchet ---------- */
+let trSeed = 7;
+const trKinds = [
+  ['Diagonal halves', '4 rotations', 'Truchet\'s original square.'],
+  ['Quarter arcs', '2 rotations', 'Smith\'s variant: loops and long paths.'],
+  ['Diagonal strokes', '2 rotations', 'The one-line maze of early home computers.'],
+  ['Two scales', 'quadtree', 'Some cells split into four smaller arc tiles.']
+];
+const trTiles = trKinds.map(k => tile($('tr-tiles'), ...k));
+function truchetCell(g, kind, x, y, s, r) {
+  g.save(); g.translate(x + s / 2, y + s / 2); g.rotate(r * Math.PI / 2); const h = s / 2;
+  g.beginPath();
+  if (kind === 0) { g.moveTo(-h, -h); g.lineTo(h, -h); g.lineTo(-h, h); g.fill(); }
+  else if (kind === 1) { g.lineWidth = s * .16; g.arc(-h, -h, h, 0, Math.PI / 2); g.stroke(); g.beginPath(); g.arc(h, h, h, Math.PI, Math.PI * 1.5); g.stroke(); }
+  else { g.lineWidth = s * .14; g.lineCap = 'round'; g.moveTo(-h, -h); g.lineTo(h, h); g.stroke(); }
+  g.restore();
+}
+function drawTruchet() {
+  const p = $('tr-p').value / 100; $('tr-po').textContent = $('tr-p').value + ' %';
+  trTiles.forEach((t, kind) => {
+    const R = rng(trSeed + kind * 99), g = t.g, N = kind === 3 ? 6 : 12, s = t.c.width / N;
+    g.fillStyle = 'rgb(' + PAPER + ')'; g.fillRect(0, 0, t.c.width, t.c.height); g.fillStyle = g.strokeStyle = 'rgb(' + INK + ')';
+    const turn = () => { const q = R() < p ? 1 : 0; return kind === 0 ? q + 2 * (R() < p ? 1 : 0) : q; };
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      if (kind === 3 && R() < .45) for (let a = 0; a < 4; a++) truchetCell(g, 1, (i + (a & 1) / 2) * s, (j + (a >> 1) / 2) * s, s / 2, turn());
+      else truchetCell(g, kind === 3 ? 1 : kind, i * s, j * s, s, turn());
+    }
+  });
+}
+$('tr-p').oninput = drawTruchet; $('tr-new').onclick = () => { trSeed += 1; drawTruchet(); };
+
+/* ---------- 3. Hankin ---------- */
+const poly = (cx, cy, r, n, rot) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(rot + i * TAU / n), cy + r * Math.sin(rot + i * TAU / n)]);
+function hankin(g, P, ang) {
+  const n = P.length, cx = P.reduce((a, p) => a + p[0], 0) / n, cy = P.reduce((a, p) => a + p[1], 0) / n;
+  const E = P.map((a, i) => {
+    const b = P[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    let nn = [-t[1], t[0]]; if (nn[0] * (cx - m[0]) + nn[1] * (cy - m[1]) < 0) nn = [-nn[0], -nn[1]];
+    const dir = s => [s * t[0] * Math.cos(ang) + nn[0] * Math.sin(ang), s * t[1] * Math.cos(ang) + nn[1] * Math.sin(ang)];
+    return { m, fwd: dir(1), back: dir(-1) };
+  });
+  g.beginPath();
+  E.forEach((e, i) => {
+    const f = E[(i + 1) % n], d = e.fwd, q = f.back, den = d[0] * q[1] - d[1] * q[0];
+    if (Math.abs(den) < 1e-9) { g.moveTo(...e.m); g.lineTo(...f.m); return; }
+    const s = ((f.m[0] - e.m[0]) * q[1] - (f.m[1] - e.m[1]) * q[0]) / den;
+    g.moveTo(...e.m); g.lineTo(e.m[0] + s * d[0], e.m[1] + s * d[1]); g.lineTo(...f.m);
+  });
+  g.stroke();
+}
+function gridPolys(kind, W) {
+  const out = [];
+  if (kind === 0) { const s = W / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) out.push(poly((i + .5) * s, (j + .5) * s, s / Math.SQRT2, 4, Math.PI / 4)); }
+  if (kind === 1) { const r = W / 9, dx = r * Math.sqrt(3); for (let j = -1; j < 8; j++) for (let i = -1; i < 8; i++) out.push(poly(i * dx + (j & 1) * dx / 2, j * r * 1.5, r, 6, Math.PI / 6)); }
+  if (kind === 2) { const s = W / 3, R = s / 2 / Math.cos(Math.PI / 8), side = 2 * R * Math.sin(Math.PI / 8); for (let i = 0; i <= 3; i++) for (let j = 0; j <= 3; j++) { out.push(poly(i * s + 0, j * s, R, 8, Math.PI / 8)); out.push(poly((i + .5) * s, (j + .5) * s, side / Math.SQRT2, 4, 0)); } }
+  return out;
+}
+const stTiles = [['Squares', '4.4.4.4', 'Four-pointed stars, with matching gaps between.'], ['Hexagons', '6.6.6', 'Six-pointed stars.'], ['Octagons and squares', '4.8.8', 'Eight-pointed stars, linked by small crosses.']].map(k => tile($('st-tiles'), ...k));
+function drawStars() {
+  const a = $('st-a').value * Math.PI / 180; $('st-ao').textContent = $('st-a').value + '°';
+  stTiles.forEach((t, k) => {
+    const g = t.g, W = t.c.width, P = gridPolys(k, W);
+    g.fillStyle = 'rgb(' + PAPER + ')'; g.fillRect(0, 0, W, W);
+    if ($('st-g').checked) { g.strokeStyle = '#c9bfae'; g.lineWidth = 1; P.forEach(p => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.stroke(); }); }
+    g.strokeStyle = '#1F2A8C'; g.lineWidth = 3; g.lineJoin = 'round'; P.forEach(p => hankin(g, p, a));
+  });
+}
+$('st-a').oninput = $('st-g').onchange = drawStars;
+
+/* ---------- secret tiles ----------
+   A family: lattice, variant count, and ink(u, v, k) for u, v in [-.5, .5] (null = outside the tile).
+   Sheet A: ink(variant). Sheet B: the same, negated where the secret is black.              */
+const half = (u, v) => v > 1e-9 || (Math.abs(v) <= 1e-9 && u > 0);          // exactly one of p, -p
+const turn = (u, v, a) => [u * Math.cos(a) + v * Math.sin(a), -u * Math.sin(a) + v * Math.cos(a)];
+const quad = (u, v, k) => k === 0 ? [u, v] : k === 1 ? [v, -u] : k === 2 ? [-u, -v] : [-v, u];
+const PAIRS = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]];
+const arcs = r => (u, v, k) => { const x = (k & 1) ? -u : u, inside = Math.hypot(x + .5, v + .5) < r || Math.hypot(x - .5, v - .5) < r; return inside !== !!(k & 2); };
+const FAM = {
+  block: { name: '2×2 blocks', note: 'The original: two of four quarters.', n: 6, ink: (u, v, k) => PAIRS[k].includes((u > 0 ? 1 : 0) + (v > 0 ? 2 : 0)) },
+  tri: { name: 'Triangles', note: 'One tile; turning it 180° gives its complement.', n: 4, ink: (u, v, k) => { const [x, y] = quad(u, v, k); return half(x, x + y); } },
+  stripe: { name: 'Stripes', note: 'Two directions, two phases. Reads like weaving.', n: 4, ink: (u, v, k) => (Math.floor(((k & 1 ? u : v) + .5) * 4 - 1e-9) % 2 === 0) !== !!(k & 2) },
+  arc: { name: 'Balanced arcs', note: 'Quarter discs of radius 1/√π, either colour.', n: 4, ink: arcs(1 / Math.sqrt(Math.PI)) },
+  disc: { name: 'Half discs', note: 'Eight angles. The corners stay blank on both sheets.', n: 8, ink: (u, v, k) => u * u + v * v > .23 ? null : half(...turn(u, v, k * Math.PI / 4)) },
+  pin: { name: 'Pinwheel rings', note: 'Alternating sectors, offset between inner and outer ring.', n: 8, ink: (u, v, k) => { const r = Math.hypot(u, v); if (r > .48) return null; const a = (Math.atan2(v, u) / TAU + 1 + k / 8 + (r < .28 ? .125 : 0)) * 4 + 1e-7; return Math.floor(a) % 2 === 0; } },
+  hex: { name: 'Hexagon halves', note: 'Six turns on a honeycomb, so no square pixels show.', n: 6, hex: true, ink: (u, v, k) => half(...turn(u, v, k * Math.PI / 3 + .01)) }
+};
+/* pixel -> cell id, local coords, and cell centre in [0,1] */
+function locate(fam, px, py, N) {
+  if (!fam.hex) { const x = px * N, y = py * N, i = Math.floor(x), j = Math.floor(y); return [i, j, x - i - .5, y - j - .5, (i + .5) / N, (j + .5) / N]; }
+  const s = 1 / N, R = s / Math.sqrt(3), row = py / (1.5 * R), j0 = Math.round(row);
+  let best = null, bd = 1e9;
+  for (let j = j0 - 1; j <= j0 + 1; j++) { const i = Math.round(px / s - (j & 1) / 2), cx = (i + (j & 1) / 2) * s, cy = j * 1.5 * R, d = (px - cx) ** 2 + (py - cy) ** 2; if (d < bd) { bd = d; best = [i, j, (px - cx) / s, (py - cy) / s, cx, cy]; } }
+  return best;
+}
+function randoms(seed) { const R = rng(seed), A = new Float64Array(128 * 128); for (let i = 0; i < A.length; i++) A[i] = R(); return A; }
+const at = (A, i, j) => A[((i + 1) & 127) + 128 * ((j + 1) & 127)];
+
+const secrets = {};
+function secretMask(name, text) {
+  const key = name + '|' + (name === 'text' ? text : '');
+  if (secrets[key]) return secrets[key];
+  const c = el('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.fillStyle = g.strokeStyle = '#000';
+  if (name === 'kite') { g.beginPath(); g.moveTo(128, 20); g.lineTo(206, 108); g.lineTo(128, 196); g.lineTo(50, 108); g.fill(); g.lineWidth = 12; g.beginPath(); g.moveTo(128, 190); g.bezierCurveTo(180, 210, 100, 230, 160, 246); g.stroke(); }
+  else if (name === 'ring') { g.lineWidth = 40; g.beginPath(); g.arc(128, 128, 76, 0, TAU); g.stroke(); }
+  else if (name === 'sphere') { const gr = g.createRadialGradient(96, 88, 4, 120, 116, 108); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, '#777'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 108, 0, TAU); g.fill(); }
+  else { const s = (text || 'HI').toUpperCase(); g.font = '900 170px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(s).width; g.translate(128, 132); g.scale(Math.min(1, 236 / w), 1); g.fillText(s, 0, 0); }
+  const d = g.getImageData(0, 0, 256, 256).data;
+  const f = (x, y) => { const i = Math.max(0, Math.min(255, x * 256 | 0)), j = Math.max(0, Math.min(255, y * 256 | 0)); return 1 - d[(j * 256 + i) * 4] / 255; };
+  return secrets[key] = f;
+}
+/* Render both sheets as pixel arrays: 0 blank, 1 ink, 2 outside the tile (blank). Also measures. */
+function sheets(fam, N, W, mask, seed) {
+  const rnd = randoms(seed), A = new Uint8Array(W * W), B = new Uint8Array(W * W), S = new Uint8Array(W * W);
+  const m = [[0, 0, 0, 0], [0, 0, 0, 0]];   // [secret][A ink, B ink, stack ink, pixels]
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const [i, j, u, v, cx, cy] = locate(fam, (x + .5) / W, (y + .5) / W, N), k = Math.floor(at(rnd, i, j) * fam.n);
+    const a = fam.ink(u, v, k); if (a === null) continue;
+    const s = mask(cx, cy) > .5 ? 1 : 0, b = s ? !a : a, p = y * W + x;
+    A[p] = a ? 1 : 0; B[p] = b ? 1 : 0; S[p] = s;
+    const t = m[s]; t[0] += A[p]; t[1] += B[p]; t[2] += (a || b) ? 1 : 0; t[3]++;
+  }
+  const f = (s, c) => m[s][3] ? m[s][c] / m[s][3] : 0;
+  return { A, B, S, white: f(0, 2), black: f(1, 2), bOnWhite: f(0, 1), bOnBlack: f(1, 1) };
+}
+function paint(cv, W, fn) {
+  const g = cv.getContext('2d'), im = g.createImageData(W, W);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const c = fn(x, y, y * W + x), p = (y * W + x) * 4; im.data[p] = c[0]; im.data[p + 1] = c[1]; im.data[p + 2] = c[2]; im.data[p + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+const bit = v => v ? INK : PAPER;
+const pct = v => (100 * v).toFixed(1) + ' %';
+/* every variant's negative must be another variant */
+function complementClosed(fam) {
+  const sig = [], neg = [];
+  for (let k = 0; k < fam.n; k++) {
+    let s = '', n = '';
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const a = fam.ink((x + .5) / 24 - .5, (y + .5) / 24 - .5, k); if (a === null) continue; s += a ? 1 : 0; n += a ? 0 : 1; }
+    sig.push(s); neg.push(n);
+  }
+  return neg.every(n => sig.some(s => { let d = 0; for (let i = 0; i < s.length; i++) if (s[i] !== n[i]) d++; return d <= s.length * .03; }));
+}
+
+/* ---------- 4. families ---------- */
+let ruSecret = 'kite', ruSeed = 11;
+const ruRows = Object.values(FAM).map((fam, n) => {
+  const box = el('div'); box.append(el('h3', '', fam.name)); const row = el('div', 'tiles'); box.appendChild(row); $('ru-rows').appendChild(box);
+  const t = ['Sheet A', 'Sheet B', 'Stacked'].map(l => tile(row, l, '', '', 320, 320));
+  return { fam, t, n, ok: complementClosed(fam) };
+});
+function drawRules() {
+  const mask = secretMask(ruSecret);
+  ruRows.forEach(({ fam, t, n, ok }) => {
+    const W = 320, r = sheets(fam, 32, W, mask, ruSeed + n * 7);
+    paint(t[0].c, W, (x, y, p) => bit(r.A[p])); paint(t[1].c, W, (x, y, p) => bit(r.B[p])); paint(t[2].c, W, (x, y, p) => bit(r.A[p] | r.B[p]));
+    t[0].s.textContent = fam.n + ' variants · complement closed: ' + (ok ? 'yes' : 'no'); t[0].d.textContent = fam.note;
+    t[1].s.textContent = 'ink ' + pct(r.bOnBlack) + ' on secret, ' + pct(r.bOnWhite) + ' off'; t[1].d.textContent = 'Close values: one sheet does not show the secret.';
+    t[2].s.textContent = 'white ' + pct(r.white) + ' · black ' + pct(r.black); t[2].d.textContent = 'Contrast ' + (r.black - r.white).toFixed(2) + '.';
+  });
+}
+seg('ru-secret', [['kite', 'Kite'], ['ring', 'Ring'], ['text', 'Letters']], ruSecret, k => { ruSecret = k; drawRules(); });
+$('ru-new').onclick = () => { ruSeed += 100; drawRules(); };
+
+/* ---------- 5. balance ---------- */
+[['Radius 0.5', .5], ['Radius 1/√π', 1 / Math.sqrt(Math.PI)]].forEach(([name, rad]) => {
+  const fam = { n: 4, ink: arcs(rad) }, t = tile($('ba-tiles'), name, '', '', 480, 480), N = 24, W = 480;
+  const mask = secretMask('ring'), r = sheets(fam, N, W, mask, 5);
+  paint(t.c, W, (x, y, p) => bit(r.A[p] | r.B[p]));
+  const cov = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (mask((i + .5) / N, (j + .5) / N) > .5) continue; let s = 0; for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) { const p = (j * 20 + y) * W + i * 20 + x; s += r.A[p] | r.B[p]; } cov.push(s / 400); }
+  const mean = cov.reduce((a, b) => a + b, 0) / cov.length, sd = Math.sqrt(cov.reduce((a, b) => a + (b - mean) ** 2, 0) / cov.length);
+  t.s.textContent = 'white cells: mean ' + pct(mean) + ', spread ±' + pct(sd);
+  t.d.textContent = rad === .5 ? 'White cells come in two weights, 39 % and 61 %.' : 'White cells all weigh the same, so the ground is even.';
+});
+
+/* ---------- 6. grey by angle ---------- */
+function angleSheets(N, W, mask, seed) {
+  const rnd = randoms(seed), A = new Uint8Array(W * W), B = new Uint8Array(W * W);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const [i, j, u, v, cx, cy] = locate({}, (x + .5) / W, (y + .5) / W, N);
+    if (u * u + v * v > .23) continue;
+    const a = at(rnd, i, j) * TAU, th = mask(cx, cy) * Math.PI, p = y * W + x;
+    A[p] = half(...turn(u, v, a)) ? 1 : 0; B[p] = half(...turn(u, v, a + th)) ? 1 : 0;
+  }
+  return { A, B };
+}
+{
+  const W = 400, r = angleSheets(40, W, secretMask('sphere'), 21);
+  const t = ['Sheet A', 'Sheet B', 'Stacked'].map(l => tile($('an-tiles'), l, '', '', W, W));
+  paint(t[0].c, W, (x, y, p) => bit(r.A[p])); paint(t[1].c, W, (x, y, p) => bit(r.B[p])); paint(t[2].c, W, (x, y, p) => bit(r.A[p] | r.B[p]));
+  t[0].d.textContent = 'Random angles.'; t[1].d.textContent = 'The same angles, each advanced by the grey level.'; t[2].d.textContent = 'A shaded sphere, never dithered.';
+  const c = $('an-curve'), g = c.getContext('2d'), L = 70, T = 20, w = 900, h = 170;
+  g.fillStyle = 'rgb(' + PAPER + ')'; g.fillRect(0, 0, 1000, 230); g.font = '16px ui-monospace, monospace'; g.fillStyle = '#555'; g.strokeStyle = '#cfc8ba';
+  [.5, .75, 1].forEach(v => { const y = T + h * (1 - (v - .5) * 2); g.beginPath(); g.moveTo(L, y); g.lineTo(L + w, y); g.stroke(); g.fillText(v * 100 + ' %', 8, y + 5); });
+  [0, 45, 90, 135, 180].forEach(d => g.fillText(d + '°', L + w * d / 180 - 14, T + h + 28));
+  let worst = 0; g.fillStyle = '#2B3CD1';
+  for (let d = 0; d <= 180; d += 7.5) {
+    const flat = angleSheets(16, 192, () => d / 180, 3); let s = 0, n = 0;
+    for (let y = 0; y < 192; y++) for (let x = 0; x < 192; x++) { const u = (x % 12 + .5) / 12 - .5, v = (y % 12 + .5) / 12 - .5; if (u * u + v * v > .23) continue; n++; s += flat.A[y * 192 + x] | flat.B[y * 192 + x]; }
+    const m = s / n; worst = Math.max(worst, Math.abs(m - (.5 + d / 360)));
+    g.beginPath(); g.arc(L + w * d / 180, T + h * (1 - (m - .5) * 2), 5, 0, TAU); g.fill();
+  }
+  g.strokeStyle = 'rgb(' + MARK + ')'; g.beginPath(); g.moveTo(L, T + h); g.lineTo(L + w, T); g.stroke();
+  $('an-desc').innerHTML = `Stacked ink inside the disc against θ. Dots are measured, the line is 50 % + θ/360. Largest gap: <b>${pct(worst)}</b>.`;
+}
+
+/* ---------- 7. leak ---------- */
+let leSeed = 4;
+const leRows = [['Colours that flow (leaks)', true], ['Independent colours (safe)', false]].map(([name, flow]) => {
+  const box = el('div'); box.append(el('h3', '', name)); const row = el('div', 'tiles'); box.appendChild(row); $('le-rows').appendChild(box);
+  return { flow, t: ['Sheet A', 'Sheet B alone', 'Colour jumps on sheet B'].map(l => tile(row, l, '', '', 384, 384)) };
+});
+function drawLeak() {
+  const N = 24, W = 384, c = W / N, mask = secretMask('kite'), base = arcs(.5);
+  leRows.forEach(({ flow, t }) => {
+    const rnd = randoms(leSeed), col = randoms(leSeed + 1), A = new Uint8Array(W * W), B = new Uint8Array(W * W);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const [i, j, u, v, cx, cy] = locate({}, (x + .5) / W, (y + .5) / W, N), o = at(rnd, i, j) < .5 ? 0 : 1;
+      const flip = flow ? (i + j + o) & 1 : at(col, i, j) < .5 ? 0 : 1, p = y * W + x;
+      A[p] = (base(u, v, o) ? 1 : 0) ^ flip; B[p] = A[p] ^ (mask(cx, cy) > .5 ? 1 : 0);
+    }
+    const jumps = []; let onEdge = 0, onN = 0, off = 0, offN = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const [di, dj] of [[1, 0], [0, 1]]) {
+      if (i + di >= N || j + dj >= N) continue;
+      let d = 0; for (let q = 0; q < c; q++) { const x = di ? (i + 1) * c - 1 : i * c + q, y = dj ? (j + 1) * c - 1 : j * c + q; d += B[y * W + x] ^ B[(y + dj) * W + x + di]; }
+      const jump = d > c / 2, boundary = (mask((i + .5) / N, (j + .5) / N) > .5) !== (mask((i + di + .5) / N, (j + dj + .5) / N) > .5);
+      if (boundary) { onN++; onEdge += jump; } else { offN++; off += jump; }
+      if (jump) jumps.push([i, j, di]);
+    }
+    paint(t[0].c, W, (x, y, p) => bit(A[p])); paint(t[1].c, W, (x, y, p) => bit(B[p]));
+    const g = t[2].g; g.fillStyle = 'rgb(' + PAPER + ')'; g.fillRect(0, 0, W, W); g.strokeStyle = 'rgb(' + MARK + ')'; g.lineWidth = 3; g.beginPath();
+    jumps.forEach(([i, j, di]) => { if (di) { g.moveTo((i + 1) * c, j * c); g.lineTo((i + 1) * c, (j + 1) * c); } else { g.moveTo(i * c, (j + 1) * c); g.lineTo((i + 1) * c, (j + 1) * c); } }); g.stroke();
+    t[2].s.textContent = 'jumps: ' + pct(onEdge / onN) + ' on the outline, ' + pct(off / offN) + ' elsewhere';
+    t[2].d.textContent = flow ? 'The kite is drawn from one sheet.' : 'About half everywhere; the gap between the two is chance.';
+  });
+}
+$('le-new').onclick = () => { leSeed += 10; drawLeak(); };
+
+/* ---------- 8. lab ---------- */
+const lab = { fam: 'tri', secret: 'text', view: 'stack', seed: 31, dx: 0, dy: 0 };
+const LW = 640;
+let labR = null;
+function labBuild() {
+  const N = +$('lb-n').value; $('lb-no').textContent = N;
+  const mask = secretMask(lab.secret, $('lb-text').value);
+  if (lab.fam === 'grey') labR = angleSheets(N, LW, mask, lab.seed);
+  else labR = sheets(FAM[lab.fam], N, LW, lab.secret === 'sphere' ? (x, y) => { const R = rng(Math.floor(x * 4096) * 4099 + Math.floor(y * 4096)); R(); return mask(x, y) > R() ? 1 : 0; } : mask, lab.seed);
+  labDraw();
+}
+function labDraw() {
+  const { A, B } = labR, v = lab.view;
+  paint($('labcv'), LW, (x, y, p) => {
+    if (v === 'a') return bit(A[p]);
+    const bx = x - lab.dx, by = y - lab.dy, b = bx >= 0 && by >= 0 && bx < LW && by < LW ? B[by * LW + bx] : 0;
+    return bit(v === 'b' ? B[p] : A[p] | b);
+  });
+  const grey = lab.fam === 'grey';
+  $('lab-desc').innerHTML = `<b>${grey ? 'Half discs by angle' : FAM[lab.fam].name}</b> · offset ${lab.dx}, ${lab.dy} px` + (lab.secret === 'sphere' && !grey ? ' · grey secret dithered at random' : '');
+}
+seg('lb-fam', Object.entries(FAM).map(([k, f]) => [k, f.name]).concat([['grey', 'Grey by angle']]), lab.fam, k => { lab.fam = k; labBuild(); });
+seg('lb-secret', [['text', 'Text'], ['kite', 'Kite'], ['ring', 'Ring'], ['sphere', 'Sphere']], lab.secret, k => { lab.secret = k; labBuild(); });
+seg('lb-view', [['stack', 'Stacked'], ['a', 'Sheet A'], ['b', 'Sheet B']], lab.view, k => { lab.view = k; labDraw(); });
+$('lb-n').onchange = labBuild; $('lb-n').oninput = () => { $('lb-no').textContent = $('lb-n').value; };
+$('lb-text').oninput = () => { lab.secret = 'text'; [...$('lb-secret').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === 0))); Object.keys(secrets).filter(k => k.startsWith('text|') && k !== 'text|').forEach(k => delete secrets[k]); labBuild(); };
+$('lb-new').onclick = () => { lab.seed += 1; labBuild(); };
+$('lb-center').onclick = () => { lab.dx = lab.dy = 0; labDraw(); };
+{
+  const c = $('labcv'); let from = null;
+  c.style.touchAction = 'none'; c.style.cursor = 'grab';
+  c.onpointerdown = e => { from = [e.clientX, e.clientY, lab.dx, lab.dy]; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (!from) return; const k = LW / c.getBoundingClientRect().width; lab.dx = Math.round(from[2] + (e.clientX - from[0]) * k); lab.dy = Math.round(from[3] + (e.clientY - from[1]) * k); labDraw(); };
+  c.onpointerup = c.onpointercancel = () => { from = null; };
+}
+$('lb-save').onclick = () => {
+  const c = el('canvas'), m = 60; c.width = LW * 2 + m * 3; c.height = LW + m * 2; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  [labR.A, labR.B].forEach((S, n) => {
+    const s = el('canvas'); s.width = s.height = LW; paint(s, LW, (x, y, p) => S[p] ? [0, 0, 0] : [255, 255, 255]);
+    const x0 = m + n * (LW + m); g.drawImage(s, x0, m);
+    g.strokeStyle = '#000'; g.beginPath(); for (const cx of [x0 - 14, x0 + LW + 14]) for (const cy of [m - 14, m + LW + 14]) { g.moveTo(cx - 10, cy); g.lineTo(cx + 10, cy); g.moveTo(cx, cy - 10); g.lineTo(cx, cy + 10); } g.stroke();
+  });
+  c.toBlob(b => { const a = el('a'); a.href = URL.createObjectURL(b); a.download = 'secret-tiles.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+};
+
+drawWall(); drawTruchet(); drawStars(); drawRules(); drawLeak(); labBuild();
+</script>
+</body>
+</html>
